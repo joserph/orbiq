@@ -1,0 +1,305 @@
+
+/* =========================================================
+   MASTER INVOICE
+   ========================================================= */
+
+.master-invoice {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+/* Información de carga */
+
+.mi-load-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 24px;
+    padding: 20px 24px;
+    background: #ffffff;
+    border: 1px solid #dce1e8;
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+}
+
+.mi-load-info > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-right: 24px;
+    border-right: 1px solid #e2e8f0;
+}
+
+.mi-load-info > div:last-child {
+    border-right: none;
+}
+
+.mi-load-info span {
+    font-size: 12px;
+    font-weight: 700;
+    color: #64748b;
+}
+
+.mi-load-info strong {
+    font-size: 15px;
+    color: #172033;
+}
+
+/* Cards */
+
+.mi-card {
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid #dce1e8;
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+}
+
+.mi-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 24px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.mi-card-header h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #263244;
+}
+
+.mi-items-header {
+    flex-wrap: wrap;
+}
+
+/* Formulario */
+
+.mi-form-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+    padding: 24px;
+}
+
+.mi-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mi-field label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #334155;
+}
+
+.mi-field input,
+.mi-field select {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #334155;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+}
+
+.mi-field input:focus,
+.mi-field select:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgb(37 99 235 / 12%);
+}
+
+.mi-field input:disabled {
+    background: #e9edf2;
+    color: #64748b;
+}
+
+.mi-card-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding: 16px 24px;
+    border-top: 1px solid #e2e8f0;
+}
+
+/* Buttons */
+
+.mi-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 18px;
+    border-radius: 9px;
+    font-weight: 600;
+    transition: background .15s;
+}
+
+.mi-btn-primary {
+    background: #2563eb;
+    color: #ffffff;
+}
+
+.mi-btn-primary:hover {
+    background: #1d4ed8;
+}
+
+.mi-btn:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+/* Tabla */
+
+.mi-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.mi-table {
+    width: 100%;
+    min-width: 1200px;
+    border-collapse: collapse;
+    font-size: 11px;
+}
+
+.mi-table th,
+.mi-table td {
+    padding: 8px 6px;
+    border-right: 1px solid #dce1e8;
+    border-bottom: 1px solid #dce1e8;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.mi-table th {
+    background: #f8fafc;
+    color: #334155;
+    font-weight: 700;
+}
+
+.mi-table tbody tr:hover {
+    background: #f8fafc;
+}
+
+.mi-table th:last-child,
+.mi-table td:last-child {
+    border-right: none;
+}
+
+/* Totales */
+
+.mi-table tfoot td {
+    background: #f1f3f6;
+    border-top: 2px solid #9ca3af;
+    font-weight: 700;
+}
+
+.mi-table tfoot td:first-child {
+    text-align: right;
+}
+
+/* Responsive */
+
+@media (max-width: 1024px) {
+    .mi-form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .mi-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .mi-load-info {
+        gap: 16px;
+    }
+
+    .mi-load-info > div {
+        border-right: none;
+        padding-right: 0;
+        min-width: 130px;
+    }
+
+    .mi-card-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+/* Cabecera Master Invoice */
+
+.mi-header-action {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 24px;
+    background: #ffffff;
+    border: 1px solid #dce1e8;
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+}
+
+.mi-header-action h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #263244;
+}
+
+.mi-header-action p {
+    margin: 6px 0 0;
+    font-size: 14px;
+    color: #64748b;
+}
+
+@media (max-width: 640px) {
+    .mi-header-action {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+
+.mi-pieces-alert {
+    padding: 16px 20px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    font-size: 15px;
+    font-weight: 500;
+    border: 1px solid;
+}
+
+.mi-alert-warning {
+    background: #fff7ed;
+    color: #9a3412;
+    border-color: #fed7aa;
+}
+
+.mi-alert-danger {
+    background: #fef2f2;
+    color: #991b1b;
+    border-color: #fecaca;
+}
+
+.mi-alert-success {
+    background: #f0fdf4;
+    color: #166534;
+    border-color: #bbf7d0;
+}
+
+.mi-pieces-alert-details {
+    margin-top: 6px;
+    font-size: 13px;
+    opacity: .85;
+}
+

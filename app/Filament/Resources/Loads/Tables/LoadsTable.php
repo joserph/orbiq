@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Loads\Tables;
 
 use App\Filament\Resources\Loads\LoadResource;
+use App\Filament\Resources\Loads\Pages\MasterInvoice;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -175,6 +176,13 @@ class LoadsTable
                         'pallets',
                         ['record' => $record]
                     )),
+                Action::make('masterInvoice')
+                    ->label('Master Invoice')
+                    ->icon('heroicon-o-document-text')
+                    ->color('success')
+                    ->url(fn ($record) => MasterInvoice::getUrl([
+                        'record' => $record,
+                    ])),
                     
                 DeleteAction::make(),
             ])

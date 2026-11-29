@@ -47,6 +47,7 @@ class LoadResource extends Resource
             'edit' => EditLoad::route('/{record}/edit'),
             'coordinations' => Pages\LoadCoordinations::route('/{record}/coordinations'),
             'pallets' => Pages\LoadPallets::route('/{record}/pallets'),
+            'master-invoice' => Pages\MasterInvoice::route('/{record}/master-invoice'),
         ];
     }
 }

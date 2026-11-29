@@ -14,7 +14,9 @@ use Illuminate\Support\Facades\Route;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Controllers\FlightSelectedClientsReportController;
 use App\Models\Load;
+use App\Reports\ComercialInvoicePdf;
 use App\Reports\LoadClientPdf;
+use App\Reports\MasterInvoicePdf;
 
 Route::get('/', function () {
     return view('welcome');
@@ -104,6 +106,16 @@ Route::get('/reports/loads/{load}/selected-clients/pdf', function (
         $validClientIds
     );
 })->name('reports.load.selected-clients.pdf');
+// PDF MASTER INVOICE
+Route::get(
+    '/loads/{record}/master-invoice/pdf',
+    [MasterInvoicePdf::class, 'download']
+)->name('loads.master-invoice.pdf');
+// PDF COMERCIAL INVOICE
+Route::get(
+    '/loads/{record}/comercial-invoice/pdf',
+    [ComercialInvoicePdf::class, 'download']
+)->name('loads.comercial-invoice.pdf');
 
 
 /***************  EXCEL  **************/

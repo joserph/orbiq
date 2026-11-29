@@ -11,7 +11,8 @@ export default defineConfig({
                 'resources/js/app.js',
                 'resources/css/filament/admin/theme.css',
                 'resources/css/flight-coordinations.css',
-                'resources/css/pallets.css'],
+                'resources/css/pallets.css',
+                'resources/css/master-invoice.css'],
             refresh: true,
             fonts: [
                 bunny('Instrument Sans', {

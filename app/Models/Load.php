@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Validation\ValidationException;
 use Nnjeim\World\Models\City;
 use Nnjeim\World\Models\Country;
@@ -170,6 +171,11 @@ class Load extends Model
     public function pallets(): HasMany
     {
         return $this->hasMany(Pallet::class);
+    }
+
+    public function masterInvoice(): HasOne
+    {
+        return $this->hasOne(MasterInvoice::class);
     }
 
 }

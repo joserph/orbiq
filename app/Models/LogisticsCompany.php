@@ -67,4 +67,10 @@ class LogisticsCompany extends Model
     {
         return $this->hasMany(Flight::class);
     }
+
+    // En el modelo
+    public function getPhonesArrayAttribute()
+    {
+        return json_decode($this->phones, true) ?? [];
+    }
 }
