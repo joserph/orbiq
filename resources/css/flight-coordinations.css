@@ -1260,3 +1260,21 @@
 .mi-seccion-compacta > section > header {
     padding: 0.5rem 1rem !important;
 }
+
+/* =========================================================
+   ENCABEZADO FIJO DE COORDINACIONES
+   ========================================================= */
+
+.fi-header {
+    position: sticky !important;
+    top: 4rem;
+    z-index: 40;
+    background: #ffffff;
+    padding-top: 12px;
+    padding-bottom: 12px;
+}
+
+/* Modo oscuro */
+.dark .fi-header {
+    background: rgb(17 24 39);
+}

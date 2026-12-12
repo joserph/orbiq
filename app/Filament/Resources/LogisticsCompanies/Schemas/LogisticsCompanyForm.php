@@ -27,8 +27,14 @@ class LogisticsCompanyForm
                             ->maxLength(255)
                             ->dehydrateStateUsing(
                                 fn ($state) => filled($state) ? mb_strtoupper($state) : $state
+                            )
+                            ->columnSpanFull(),
+                        TextInput::make('trade_name')
+                            ->label('Comercial Name')
+                            ->maxLength(255)
+                            ->dehydrateStateUsing(
+                                fn ($state) => filled($state) ? mb_strtoupper($state) : $state
                             ),
-
                         Select::make('company_type')
                             ->label('Company Type')
                             ->options([
@@ -59,18 +65,13 @@ class LogisticsCompanyForm
                         TextInput::make('ruc')
                             ->label('RUC')
                             ->maxLength(50),
+                        Toggle::make('status')
+                            ->label('Active')
+                            ->default(true),
                     ])
                     ->columns(2),
 
                 Section::make('Address')
-                    ->schema([
-                        TextInput::make('address')
-                            ->label('Address')
-                            ->maxLength(255)
-                            ->columnSpanFull(),
-                    ]),
-
-                Section::make('Location')
                     ->schema([
                         Select::make('country_id')
                             ->label('Country')
@@ -109,7 +110,6 @@ class LogisticsCompanyForm
                             ->afterStateUpdated(function (callable $set) {
                                 $set('city_id', null);
                             }),
-
                         Select::make('city_id')
                             ->label('City')
                             ->options(function (callable $get) {
@@ -127,8 +127,72 @@ class LogisticsCompanyForm
                             ->searchable()
                             ->preload()
                             ->disabled(fn (callable $get) => ! $get('state_id')),
-                    ])
-                    ->columns(3),
+                        
+                        TextInput::make('address')
+                            ->label('Address')
+                            ->maxLength(255)
+                            ->columnSpanFull(),
+                    ])->columns(3),
+
+                // Section::make('Location')
+                //     ->schema([
+                //         Select::make('country_id')
+                //             ->label('Country')
+                //             ->options(
+                //                 Country::query()
+                //                     ->where('status', 1)
+                //                     ->orderBy('name')
+                //                     ->pluck('name', 'id')
+                //             )
+                //             ->searchable()
+                //             ->preload()
+                //             ->live()
+                //             ->afterStateUpdated(function (callable $set) {
+                //                 $set('state_id', null);
+                //                 $set('city_id', null);
+                //             }),
+
+                //         Select::make('state_id')
+                //             ->label('State')
+                //             ->options(function (callable $get) {
+                //                 $countryId = $get('country_id');
+
+                //                 if (! $countryId) {
+                //                     return [];
+                //                 }
+
+                //                 return State::query()
+                //                     ->where('country_id', $countryId)
+                //                     ->orderBy('name')
+                //                     ->pluck('name', 'id');
+                //             })
+                //             ->searchable()
+                //             ->preload()
+                //             ->live()
+                //             ->disabled(fn (callable $get) => ! $get('country_id'))
+                //             ->afterStateUpdated(function (callable $set) {
+                //                 $set('city_id', null);
+                //             }),
+
+                //         Select::make('city_id')
+                //             ->label('City')
+                //             ->options(function (callable $get) {
+                //                 $stateId = $get('state_id');
+
+                //                 if (! $stateId) {
+                //                     return [];
+                //                 }
+
+                //                 return City::query()
+                //                     ->where('state_id', $stateId)
+                //                     ->orderBy('name')
+                //                     ->pluck('name', 'id');
+                //             })
+                //             ->searchable()
+                //             ->preload()
+                //             ->disabled(fn (callable $get) => ! $get('state_id')),
+                //     ])
+                //     ->columns(3),
 
                 Section::make('Contact Information')
                     ->schema([
@@ -175,12 +239,12 @@ class LogisticsCompanyForm
                             ]),
                     ]),
 
-                Section::make('Status')
-                    ->schema([
-                        Toggle::make('status')
-                            ->label('Active')
-                            ->default(true),
-                    ]),
+                // Section::make('Status')
+                //     ->schema([
+                //         Toggle::make('status')
+                //             ->label('Active')
+                //             ->default(true),
+                //     ]),
                 // TextInput::make('name')
                 //     ->required(),
                 // TextInput::make('company_type')

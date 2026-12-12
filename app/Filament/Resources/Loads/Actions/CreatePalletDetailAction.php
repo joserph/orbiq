@@ -47,6 +47,25 @@ class CreatePalletDetailAction
             ->schema([
                 Section::make()
                     ->schema([
+                        // Select::make('farm_id')
+                        //     ->label('Finca')
+                        //     ->placeholder('Seleccione finca')
+                        //     ->options(
+                        //         LoadCoordination::query()
+                        //             ->where('load_id', $load->id)
+                        //             ->with('farm')
+                        //             ->get()
+                        //             ->filter(fn ($coordination) => $coordination->farm)
+                        //             ->unique('farm_id')
+                        //             ->mapWithKeys(fn ($coordination) => [
+                        //                 $coordination->farm_id => $coordination->farm->name,
+                        //             ])
+                        //             ->toArray()
+                        //     )
+                        //     ->searchable()
+                        //     ->required()
+                        //     ->live()
+                        //     ->afterStateUpdated(fn (Set $set) => $set('client_id', null)),
                         Select::make('farm_id')
                             ->label('Finca')
                             ->placeholder('Seleccione finca')
@@ -58,7 +77,10 @@ class CreatePalletDetailAction
                                     ->filter(fn ($coordination) => $coordination->farm)
                                     ->unique('farm_id')
                                     ->mapWithKeys(fn ($coordination) => [
-                                        $coordination->farm_id => $coordination->farm->name,
+                                        $coordination->farm_id =>
+                                            $coordination->farm->name
+                                            . ' | '
+                                            . ($coordination->farm->trade_name ?: 'Sin Trade Name'),
                                     ])
                                     ->toArray()
                             )
@@ -114,56 +136,52 @@ class CreatePalletDetailAction
                         ->where('load_id', $page->record->id)
                         ->lockForUpdate()
                         ->findOrFail($arguments['palletId']);
-
-                    $coordination = LoadCoordination::query()
+                    
+                    // Obtener todas las coordinaciones de la finca y cliente.
+                    $coordinations = LoadCoordination::query()
                         ->where('load_id', $page->record->id)
                         ->where('farm_id', $data['farm_id'])
                         ->where('client_id', $data['client_id'])
+                        ->orderBy('id')
                         ->lockForUpdate()
-                        ->firstOrFail();
-                    $activeBoxes = collect(['fb', 'hb', 'qb', 'eb', 'db'])
-                        ->filter(fn ($box) => $page->record->{$box . '_status'});
+                        ->get();
 
-                    $totalReceived = $activeBoxes->sum(
-                        fn ($box) => (int) $coordination->{$box . '_r'}
-                    );
-
-                    if ($totalReceived <= 0) {
+                    if ($coordinations->isEmpty()) {
                         Notification::make()
                             ->danger()
-                            ->title('No se puede agregar la coordinación')
-                            ->body('Esta finca y cliente no tienen cajas recibidas en esta carga.')
-                            ->persistent()
+                            ->title('Coordinación no encontrada')
                             ->send();
 
                         return;
                     }
 
-                    // if (PalletDetail::query()
-                    //     ->where('pallet_id', $pallet->id)
-                    //     ->where('load_coordination_id', $coordination->id)
-                    //     ->exists()) {
-                    //     throw ValidationException::withMessages([
-                    //         'client_id' => 'Esta coordinación ya está agregada a esta paleta.',
-                    //     ]);
-                    // }
-                    if (PalletDetail::query()
+                    // Utilizamos la primera coordinación como referencia técnica.
+                    // El cálculo de disponibilidad considera todas las coordinaciones.
+                    $coordination = $coordinations->first();
+
+                    $coordinationIds = $coordinations->pluck('id');
+
+                    // Evitar que la misma finca y cliente se agreguen dos veces
+                    // a una misma paleta.
+                    $alreadyInPallet = PalletDetail::query()
                         ->where('pallet_id', $pallet->id)
-                        ->where('load_coordination_id', $coordination->id)
-                        ->exists()) {
+                        ->whereIn('load_coordination_id', $coordinationIds)
+                        ->exists();
 
+                    if ($alreadyInPallet) {
                         Notification::make()
                             ->danger()
-                            ->title('Coordinación duplicada')
-                            ->body('Esta finca y cliente ya están agregados a esta paleta.')
-                            ->persistent()
+                            ->title('Finca ya agregada')
+                            ->body('Esta finca y cliente ya están registrados en esta paleta.')
                             ->send();
 
                         return;
                     }
 
+                    // Consultar las cantidades ya embarcadas en TODAS las paletas
+                    // para todas las coordinaciones de esta finca y cliente.
                     $allocated = PalletDetail::query()
-                        ->where('load_coordination_id', $coordination->id)
+                        ->whereIn('load_coordination_id', $coordinationIds)
                         ->selectRaw('
                             COALESCE(SUM(fb), 0) as fb,
                             COALESCE(SUM(hb), 0) as hb,
@@ -173,31 +191,39 @@ class CreatePalletDetailAction
                         ')
                         ->first();
 
+                    // Validar y preparar las cantidades.
                     $boxes = [];
+                    $hasRequestedBoxes = false;
 
                     foreach (['fb', 'hb', 'qb', 'eb', 'db'] as $box) {
+
                         if (! $page->record->{$box . '_status'}) {
                             continue;
                         }
 
-                        $received = (int) $coordination->{$box . '_r'};
+                        // Sumar lo recibido de todas las coordinaciones.
+                        $received = $coordinations->sum(
+                            fn ($item) => (int) $item->{$box . '_r'}
+                        );
+
+                        // Sumar lo que ya está registrado en las paletas.
                         $alreadyAllocated = (int) $allocated->{$box};
+
                         $requested = (int) ($data[$box] ?? 0);
 
-                        // if ($requested > ($received - $alreadyAllocated)) {
-                        //     throw ValidationException::withMessages([
-                        //         $box => 'Solo quedan '
-                        //             . max(0, $received - $alreadyAllocated)
-                        //             . " cajas disponibles de {$box}.",
-                        //     ]);
-                        // }
                         $available = max(0, $received - $alreadyAllocated);
+
+                        if ($requested > 0) {
+                            $hasRequestedBoxes = true;
+                        }
 
                         if ($requested > $available) {
                             Notification::make()
                                 ->danger()
                                 ->title('Cantidad de cajas excedida')
-                                ->body("Solo tienes {$available} cajas {$box} disponibles. Has ingresado {$requested}.")
+                                ->body(
+                                    "Solo tienes {$available} cajas {$box} disponibles. Has ingresado {$requested}."
+                                )
                                 ->persistent()
                                 ->send();
 
@@ -207,14 +233,118 @@ class CreatePalletDetailAction
                         $boxes[$box] = $requested;
                     }
 
+                    if (! $hasRequestedBoxes) {
+                        Notification::make()
+                            ->warning()
+                            ->title('Ingresa al menos una caja')
+                            ->send();
+
+                        return;
+                    }
+
+                    // Crear UN SOLO registro por finca y cliente en esta paleta.
                     PalletDetail::create([
                         'pallet_id' => $pallet->id,
                         'load_coordination_id' => $coordination->id,
                         'farm_id' => $coordination->farm_id,
                         'client_id' => $coordination->client_id,
-                        ...$boxes,
+
+                        'fb' => $boxes['fb'] ?? 0,
+                        'hb' => $boxes['hb'] ?? 0,
+                        'qb' => $boxes['qb'] ?? 0,
+                        'eb' => $boxes['eb'] ?? 0,
+                        'db' => $boxes['db'] ?? 0,
+
                         'piso' => (bool) ($data['piso'] ?? false),
                     ]);
+
+
+
+                    // $coordination = LoadCoordination::query()
+                    //     ->where('load_id', $page->record->id)
+                    //     ->where('farm_id', $data['farm_id'])
+                    //     ->where('client_id', $data['client_id'])
+                    //     ->lockForUpdate()
+                    //     ->firstOrFail();
+                    // $activeBoxes = collect(['fb', 'hb', 'qb', 'eb', 'db'])
+                    //     ->filter(fn ($box) => $page->record->{$box . '_status'});
+
+                    // $totalReceived = $activeBoxes->sum(
+                    //     fn ($box) => (int) $coordination->{$box . '_r'}
+                    // );
+
+                    // if ($totalReceived <= 0) {
+                    //     Notification::make()
+                    //         ->danger()
+                    //         ->title('No se puede agregar la coordinación')
+                    //         ->body('Esta finca y cliente no tienen cajas recibidas en esta carga.')
+                    //         ->persistent()
+                    //         ->send();
+
+                    //     return;
+                    // }
+
+                    // if (PalletDetail::query()
+                    //     ->where('pallet_id', $pallet->id)
+                    //     ->where('load_coordination_id', $coordination->id)
+                    //     ->exists()) {
+
+                    //     Notification::make()
+                    //         ->danger()
+                    //         ->title('Coordinación duplicada')
+                    //         ->body('Esta finca y cliente ya están agregados a esta paleta.')
+                    //         ->persistent()
+                    //         ->send();
+
+                    //     return;
+                    // }
+
+                    // $allocated = PalletDetail::query()
+                    //     ->where('load_coordination_id', $coordination->id)
+                    //     ->selectRaw('
+                    //         COALESCE(SUM(fb), 0) as fb,
+                    //         COALESCE(SUM(hb), 0) as hb,
+                    //         COALESCE(SUM(qb), 0) as qb,
+                    //         COALESCE(SUM(eb), 0) as eb,
+                    //         COALESCE(SUM(db), 0) as db
+                    //     ')
+                    //     ->first();
+
+                    // $boxes = [];
+
+                    // foreach (['fb', 'hb', 'qb', 'eb', 'db'] as $box) {
+                    //     if (! $page->record->{$box . '_status'}) {
+                    //         continue;
+                    //     }
+
+                    //     $received = (int) $coordination->{$box . '_r'};
+                    //     $alreadyAllocated = (int) $allocated->{$box};
+                    //     $requested = (int) ($data[$box] ?? 0);
+
+                    //     $available = max(0, $received - $alreadyAllocated);
+
+                    //     if ($requested > $available) {
+                    //         Notification::make()
+                    //             ->danger()
+                    //             ->title('Cantidad de cajas excedida')
+                    //             ->body("Solo tienes {$available} cajas {$box} disponibles. Has ingresado {$requested}.")
+                    //             ->persistent()
+                    //             ->send();
+
+                    //         return;
+                    //     }
+
+                    //     $boxes[$box] = $requested;
+                    // }
+
+                    // PalletDetail::create([
+                    //     'pallet_id' => $pallet->id,
+                    //     'load_coordination_id' => $coordination->id,
+                    //     'farm_id' => $coordination->farm_id,
+                    //     'client_id' => $coordination->client_id,
+                    //     ...$boxes,
+                    //     'piso' => (bool) ($data['piso'] ?? false),
+                    // ]);
                 });
             });
     }

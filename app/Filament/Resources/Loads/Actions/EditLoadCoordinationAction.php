@@ -87,7 +87,10 @@ class EditLoadCoordinationAction
                         Select::make('client_id')
                             ->label('Cliente')
                             ->options(
-                                Client::query()->orderBy('name')->pluck('name', 'id')
+                                Client::query()
+                                ->whereJsonContains('load_types', 'maritime')
+                                ->orderBy('name')
+                                ->pluck('name', 'id')
                             )
                             ->searchable()
                             ->preload()

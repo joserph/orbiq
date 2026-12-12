@@ -16,6 +16,7 @@ return new class extends Migration
 
             // General Information
             $table->string('name');
+            $table->string('trade_name')->nullable();
             $table->string('company_type');
             $table->string('web')->nullable();
             $table->string('ruc', 50)->nullable();

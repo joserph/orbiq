@@ -26,6 +26,10 @@ class FlightForm
                             ->required()
                             ->maxLength(255)
                             ->unique(ignoreRecord: true),
+                        TextInput::make('internal_awb')
+                            ->label('Internal AWB')
+                            ->maxLength(255)
+                            ->unique(ignoreRecord: true),
 
                         Select::make('type_awb')
                             ->label('Type AWB')

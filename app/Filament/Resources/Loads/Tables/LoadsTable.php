@@ -58,6 +58,16 @@ class LoadsTable
                     ->date()
                     ->sortable()
                     ->placeholder('Sin fecha'),
+                TextColumn::make('coordinations_sum_pieces')
+                    ->label('Coordinadas')
+                    ->sum('coordinations', 'pieces')
+                    ->numeric()
+                    ->default(0),
+                TextColumn::make('pallet_details_sum_quantity')
+                    ->label('Embarcadas')
+                    ->sum('palletDetails', 'quantity')
+                    ->numeric()
+                    ->default(0),
                 ViewColumn::make('travel_progress')
                     ->label('Estatus del viaje')
                     ->view('filament.tables.columns.travel-progress')
@@ -190,6 +200,6 @@ class LoadsTable
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
-            ])->defaultSort('date', 'desc');
+            ])->defaultSort('shipment', 'desc');
     }
 }

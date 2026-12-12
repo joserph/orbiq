@@ -17,6 +17,7 @@ use App\Models\Load;
 use App\Reports\ComercialInvoicePdf;
 use App\Reports\LoadClientPdf;
 use App\Reports\MasterInvoicePdf;
+use App\Reports\ShipmentConfirmationPdf;
 
 Route::get('/', function () {
     return view('welcome');
@@ -116,6 +117,11 @@ Route::get(
     '/loads/{record}/comercial-invoice/pdf',
     [ComercialInvoicePdf::class, 'download']
 )->name('loads.comercial-invoice.pdf');
+// PDF SHIPMENT CONFIRMATION
+Route::get(
+    '/loads/{record}/shipment-confirmation/pdf',
+    [ShipmentConfirmationPdf::class, 'download']
+)->name('loads.shipment-confirmation.pdf');
 
 
 /***************  EXCEL  **************/

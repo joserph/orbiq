@@ -24,8 +24,8 @@ class LogisticsCompaniesTable
                     ->disk('public')
                     ->circular(),
 
-                TextColumn::make('name')
-                    ->label('Company Name')
+                TextColumn::make('trade_name')
+                    ->label('Comercial Name')
                     ->searchable()
                     ->sortable(),
 

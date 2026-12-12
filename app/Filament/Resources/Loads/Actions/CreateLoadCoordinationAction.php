@@ -13,6 +13,8 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Illuminate\Validation\Rule;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Components\Utilities\Get;
 
 class CreateLoadCoordinationAction
 {
@@ -60,9 +62,27 @@ class CreateLoadCoordinationAction
                     ->schema([
                         Select::make('farm_id')
                             ->label('Finca')
-                            ->options(
-                                Farm::query()->orderBy('name')->pluck('name', 'id')
-                            )
+                            ->getSearchResultsUsing(function (string $search): array {
+                                return Farm::query()
+                                    ->where(function ($query) use ($search) {
+                                        $query->where('name', 'like', "%{$search}%")
+                                            ->orWhere('trade_name', 'like', "%{$search}%");
+                                    })
+                                    ->orderBy('name')
+                                    ->limit(50)
+                                    ->get(['id', 'name', 'trade_name'])
+                                    ->mapWithKeys(fn ($farm) => [
+                                        $farm->id => $farm->name . ' | ' . $farm->trade_name,
+                                    ])
+                                    ->all();
+                            })
+                            ->getOptionLabelUsing(function ($value): ?string {
+                                $farm = Farm::find($value);
+
+                                return $farm
+                                    ? $farm->name . ' | ' . $farm->trade_name
+                                    : null;
+                            })
                             ->searchable()
                             ->preload()
                             ->required()
@@ -83,22 +103,48 @@ class CreateLoadCoordinationAction
                         Select::make('client_id')
                             ->label('Cliente')
                             ->options(
-                                Client::query()->orderBy('name')->pluck('name', 'id')
+                                Client::query()
+                                    ->whereJsonContains('load_types', 'maritime')
+                                    ->orderBy('name')
+                                    ->pluck('name', 'id')
                             )
                             ->searchable()
                             ->preload()
                             ->required()
                             ->native(false)
+                            ->live()
+                            ->afterStateUpdated(function (Set $set) {
+                                $set('marketer_id', null);
+                            })
                             ->columnSpan(2),
-
                         Select::make('marketer_id')
-                            ->label('Comercializadora')
-                            ->options(
-                                Commercializer::query()->orderBy('name')->pluck('name', 'id')
-                            )
+                            ->label('Commercializer')
+                            ->options(function (Get $get): array {
+
+                                $clientId = $get('client_id');
+
+                                if (! $clientId) {
+                                    return [];
+                                }
+
+                                $client = Client::with('commercializers')->find($clientId);
+
+                                return $client?->commercializers
+                                    ->pluck('name', 'id')
+                                    ->all() ?? [];
+                            })
                             ->searchable()
                             ->preload()
-                            ->native(false),
+                            ->disabled(fn (Get $get): bool => ! $get('client_id')),
+
+                        // Select::make('marketer_id')
+                        //     ->label('Comercializadora')
+                        //     ->options(
+                        //         Commercializer::query()->orderBy('name')->pluck('name', 'id')
+                        //     )
+                        //     ->searchable()
+                        //     ->preload()
+                        //     ->native(false),
 
                         CheckboxList::make('varieties')
                             ->label('Variedades de flores')

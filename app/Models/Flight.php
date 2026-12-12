@@ -17,6 +17,7 @@ class Flight extends Model
 
     protected $fillable = [
         'awb',
+        'internal_awb',
         'type_awb',
         'logistics_company_id',
         'airline_id',

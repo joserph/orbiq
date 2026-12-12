@@ -17,6 +17,7 @@ return new class extends Migration
             // AWB Information
             $table->string('awb');
             $table->unique('awb', 'flights_awb_unique');
+            $table->string('internal_awb')->nullable();
             $table->string('type_awb');
 
             // Companies

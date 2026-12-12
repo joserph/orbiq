@@ -14,6 +14,13 @@
                     {{ $this->record->bl }}
                 </span>
             </div>
+            {{-- BL --}}
+            <div class="flight-summary-item flight-summary-awb">
+                <span class="flight-summary-label">Internal AWB</span>
+                <span class="flight-summary-value">
+                    {{ $this->record->internal_awb }}
+                </span>
+            </div>
 
             {{-- Naviera --}}
             <div class="flight-summary-item">

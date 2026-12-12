@@ -102,6 +102,7 @@ class ClientsTable
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
+            ->defaultSort('name', 'asc')
             ->recordAction('view')
             ->filters([
                 //

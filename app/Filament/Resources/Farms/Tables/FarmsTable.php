@@ -75,7 +75,7 @@ class FarmsTable
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
-
+            ->defaultSort('name', 'asc')
             ->filters([
                 //
             ])

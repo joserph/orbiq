@@ -22,6 +22,9 @@ class FlightsTable
                     ->label('AWB')
                     ->searchable()
                     ->sortable(),
+                TextColumn::make('internal_awb')
+                    ->label('Internal AWB')
+                    ->searchable(),
 
                 TextColumn::make('type_awb')
                     ->label('Type AWB')
@@ -103,6 +106,7 @@ class FlightsTable
                     ->toggleable(isToggledHiddenByDefault: true),
 
             ])
+            ->defaultSort('date', 'desc')
             ->recordActions([
                 ViewAction::make()
                     ->modal()

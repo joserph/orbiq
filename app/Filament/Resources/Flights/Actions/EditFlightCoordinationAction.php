@@ -12,6 +12,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Set;
 
 class EditFlightCoordinationAction
 {
@@ -80,13 +81,28 @@ class EditFlightCoordinationAction
                     ->schema([
                         Select::make('farm_id')
                             ->label('Farm')
-                            ->options(
-                                Farm::query()
+                            ->getSearchResultsUsing(function (string $search): array {
+                                return Farm::query()
+                                    ->where(function ($query) use ($search) {
+                                        $query->where('name', 'like', "%{$search}%")
+                                            ->orWhere('trade_name', 'like', "%{$search}%");
+                                    })
                                     ->orderBy('name')
-                                    ->pluck('name', 'id')
-                            )
+                                    ->limit(50)
+                                    ->get(['id', 'name', 'trade_name'])
+                                    ->mapWithKeys(fn ($farm) => [
+                                        $farm->id => $farm->name . ' | ' . $farm->trade_name,
+                                    ])
+                                    ->all();
+                            })
+                            ->getOptionLabelUsing(function ($value): ?string {
+                                $farm = Farm::find($value);
+
+                                return $farm
+                                    ? $farm->name . ' | ' . $farm->trade_name
+                                    : null;
+                            })
                             ->searchable()
-                            ->preload()
                             ->required()
                             ->native(false)
                             ->live()
@@ -94,6 +110,22 @@ class EditFlightCoordinationAction
                                 $set('varieties', []);
                             })
                             ->columnSpan(2),
+                        // Select::make('farm_id')
+                        //     ->label('Farm')
+                        //     ->options(
+                        //         Farm::query()
+                        //             ->orderBy('name')
+                        //             ->pluck('name', 'id')
+                        //     )
+                        //     ->searchable()
+                        //     ->preload()
+                        //     ->required()
+                        //     ->native(false)
+                        //     ->live()
+                        //     ->afterStateUpdated(function ($set) {
+                        //         $set('varieties', []);
+                        //     })
+                        //     ->columnSpan(2),
                         TextInput::make('hawb')
                             ->label('HAWB')
                             ->required()
@@ -102,6 +134,7 @@ class EditFlightCoordinationAction
                             ->label('Client')
                             ->options(
                                 Client::query()
+                                    ->whereJsonContains('load_types', 'air')
                                     ->orderBy('name')
                                     ->pluck('name', 'id')
                             )
@@ -109,7 +142,23 @@ class EditFlightCoordinationAction
                             ->preload()
                             ->required()
                             ->native(false)
+                            ->live()
+                            ->afterStateUpdated(function (Set $set) {
+                                $set('marketer_id', null);
+                            })
                             ->columnSpan(2),
+                        // Select::make('client_id')
+                        //     ->label('Client')
+                        //     ->options(
+                        //         Client::query()
+                        //             ->orderBy('name')
+                        //             ->pluck('name', 'id')
+                        //     )
+                        //     ->searchable()
+                        //     ->preload()
+                        //     ->required()
+                        //     ->native(false)
+                        //     ->columnSpan(2),
                         Select::make('marketer_id')
                             ->label('Commercializer')
                             ->options(
@@ -141,7 +190,7 @@ class EditFlightCoordinationAction
                                     )
                                     ->toArray() ?? [];
                             })
-                            ->columns()
+                            ->columnSpan(2)
                             ->bulkToggleable()
                             ->disabled(fn ($get): bool => ! $get('farm_id')),
                     ]),

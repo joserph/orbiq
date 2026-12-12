@@ -100,6 +100,15 @@ class MasterInvoice extends Page
                     'record' => $this->record->id,
                 ]))
                 ->openUrlInNewTab(),
+            Action::make('pdf')
+                ->label('PDF Shipment Confirmation')
+                ->icon('heroicon-o-document-arrow-down')
+                ->color('success')
+                ->visible(fn () => $this->masterInvoice)
+                ->url(fn () => route('loads.shipment-confirmation.pdf', [
+                    'record' => $this->record->id,
+                ]))
+                ->openUrlInNewTab(),
             Action::make('createMaster')
                 ->label('Crear Master')
                 ->icon('heroicon-o-document-plus')
@@ -621,10 +630,16 @@ class MasterInvoice extends Page
 
     public function getPiecesComparison(): array
     {
-        $masterPieces = (int) MasterInvoiceItem::query()
-            ->where('master_invoice_id', $this->masterInvoice->id)
-            ->sum('pieces');
+        // Si todavía no existe una Master Invoice, el total es 0.
+        $masterPieces = 0;
 
+        if ($this->masterInvoice) {
+            $masterPieces = (int) MasterInvoiceItem::query()
+                ->where('master_invoice_id', $this->masterInvoice->id)
+                ->sum('pieces');
+        }
+
+        // Total de piezas recibidas en las coordinaciones marítimas.
         $coordinationPieces = (int) LoadCoordination::query()
             ->where('load_id', $this->record->id)
             ->sum('pieces_r');
@@ -642,6 +657,30 @@ class MasterInvoice extends Page
             },
         ];
     }
+
+    // public function getPiecesComparison(): array
+    // {
+    //     $masterPieces = (int) MasterInvoiceItem::query()
+    //         ->where('master_invoice_id', $this->masterInvoice->id)
+    //         ->sum('pieces');
+
+    //     $coordinationPieces = (int) LoadCoordination::query()
+    //         ->where('load_id', $this->record->id)
+    //         ->sum('pieces_r');
+
+    //     $difference = $masterPieces - $coordinationPieces;
+
+    //     return [
+    //         'master' => $masterPieces,
+    //         'coordination' => $coordinationPieces,
+    //         'difference' => $difference,
+    //         'status' => match (true) {
+    //             $difference > 0 => 'more',
+    //             $difference < 0 => 'less',
+    //             default => 'match',
+    //         },
+    //     ];
+    // }
 
 
     public function deleteItemAction(): Action

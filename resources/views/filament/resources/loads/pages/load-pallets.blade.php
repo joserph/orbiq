@@ -51,9 +51,42 @@
     @endphp
     @vite('resources/css/pallets.css')
     <div class="lp-style-1">
+        
         {{-- Información de la carga --}}
         <x-filament::section>
-            <x-slot name="heading">Información de la carga</x-slot>
+            <x-slot name="heading">Información de la carga
+                {{-- CONTROLES DE NUEVA PALETA --}}
+        <div class="flex justify-end items-center gap-4" style="margin-top: -25px">
+
+            @if ($this->getPalletizedBoxes() < $this->getCoordinatedBoxes())
+
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input
+                        type="checkbox"
+                        wire:model.live="newPalletUsda"
+                        class="h-5 w-5 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                    >
+
+                    <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
+                        USDA
+                    </span>
+                </label>
+
+                <x-filament::button
+                    color="success"
+                    icon="heroicon-o-plus"
+                    wire:click="createPallet"
+                    wire:loading.attr="disabled"
+                    wire:target="createPallet"
+                >
+                    Nueva Paleta
+                </x-filament::button>
+
+            @endif
+
+        </div>
+            </x-slot>
+            
             <div class="lp-style-2">
                 <div>
                     <span class="lp-style-3">Shipment</span>
@@ -97,10 +130,22 @@
                                         <x-filament::icon icon="heroicon-o-archive-box" class="lp-style-11" />
                                         <span>Paleta #{{ $pallet->number }}</span>
                                     </div>
+                                        
                                     <div class="lp-style-12">{{ $palletTotals['quantity'] }} cajas</div>
                                 </div>
 
                                 <div class="lp-style-13">
+                                    @if (!empty(array_filter($this->selectedPalletDetails[$pallet->id] ?? [])))
+                                        <x-filament::button
+                                            size="sm"
+                                            color="danger"
+                                            icon="heroicon-o-trash"
+                                            wire:click="mountAction('deleteSelectedPalletDetails', { palletId: {{ $pallet->id }} })"
+                                        >
+                                            Eliminar finca
+                                            ({{ count(array_filter($this->selectedPalletDetails[$pallet->id])) }})
+                                        </x-filament::button>
+                                    @endif
                                     <x-filament::button size="sm" color="success" icon="heroicon-o-plus-circle"
                                         wire:click="mountAction('createPalletDetail', { palletId: {{ $pallet->id }} })">
                                         Agregar
@@ -121,6 +166,7 @@
                                         <table class="lp-style-16">
                                             <thead>
                                                 <tr class="lp-style-17">
+                                                    <th class="lp-style-19"></th>
                                                     <th class="lp-style-18">Finca</th>
                                                     <th class="lp-style-18">Cliente</th>
                                                     <th class="lp-style-19">Piso</th>
@@ -136,6 +182,14 @@
                                             <tbody class="lp-style-20">
                                                 @foreach ($details as $detail)
                                                     <tr class="lp-style-21">
+                                                        <td class="lp-style-19">
+                                                            <input
+                                                                type="checkbox"
+                                                                wire:model.live="selectedPalletDetails.{{ $pallet->id }}.{{ $detail->id }}"
+                                                                class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                                                                wire:key="pallet-detail-{{ $pallet->id }}-{{ $detail->id }}"
+                                                            >
+                                                        </td>
                                                         <td class="lp-style-22">{{ strtoupper(Str::limit($detail->farm?->name, 20)) ?? 'Sin finca' }}</td>
                                                         <td class="px-3 py-3">{{ strtoupper(Str::limit($detail->client?->name, 8)) ?? 'Sin cliente' }}</td>
                                                         <td class="lp-style-19">{{ $detail->piso ? 'Sí' : 'No' }}</td>
@@ -191,7 +245,7 @@
                                             </tbody>
                                             <tfoot>
                                                 <tr class="lp-style-24">
-                                                    <td colspan="3" class="px-3 py-3 text-right">Total paleta</td>
+                                                    <td colspan="4" class="px-3 py-3 text-right">Total paleta</td>
                                                     @if ($this->record->fb_status) <td class="lp-style-19">{{ $palletTotals['fb'] }}</td> @endif
                                                     @if ($this->record->hb_status) <td class="lp-style-19">{{ $palletTotals['hb'] }}</td> @endif
                                                     @if ($this->record->qb_status) <td class="lp-style-19">{{ $palletTotals['qb'] }}</td> @endif

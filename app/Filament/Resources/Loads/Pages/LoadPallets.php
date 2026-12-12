@@ -26,6 +26,8 @@ class LoadPallets extends Page
     protected static string $resource = LoadResource::class;
 
     protected string $view = 'filament.resources.loads.pages.load-pallets';
+    public array $selectedPalletDetails = [];
+    public bool $newPalletUsda = false;
 
     public function mount(int|string $record): void
     {
@@ -40,49 +42,55 @@ class LoadPallets extends Page
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('createPallet')
-                ->label('Nueva Paleta')
-                ->icon('heroicon-o-plus')
-                ->color('success')
-                ->visible(fn (): bool =>
-                    $this->getPalletizedBoxes() < $this->getCoordinatedBoxes()
-                )
-                ->action(function (): void {
+            // Action::make('createPallet')
+            //     ->label('Nueva Paleta')
+            //     ->icon('heroicon-o-plus')
+            //     ->color('success')
+            //     ->visible(fn (): bool =>
+            //         $this->getPalletizedBoxes() < $this->getCoordinatedBoxes()
+            //     )
+            //     ->action(function (): void {
 
-                    DB::transaction(function (): void {
+            //         DB::transaction(function (): void {
 
-                        $load = Load::query()
-                            ->lockForUpdate()
-                            ->findOrFail($this->record->id);
+            //             $load = Load::query()
+            //                 ->lockForUpdate()
+            //                 ->findOrFail($this->record->id);
 
-                        $lastCounter = Pallet::query()
-                            ->where('load_id', $load->id)
-                            ->get()
-                            ->max(fn ($pallet) => (int) $pallet->counter) ?? 0;
+            //             $lastCounter = Pallet::query()
+            //                 ->where('load_id', $load->id)
+            //                 ->get()
+            //                 ->max(fn ($pallet) => (int) $pallet->counter) ?? 0;
 
-                        $counter = $lastCounter + 1;
+            //             $counter = $lastCounter + 1;
 
-                        Pallet::create([
-                            'counter' => (string) $counter,
-                            'number' => $load->shipment . '-' . $counter,
-                            'quantity' => 0,
-                            'usda' => false,
-                            'load_id' => $load->id,
-                        ]);
+            //             $usda = $this->newPalletUsda;
 
-                    });
+            //             $number = $usda
+            //                 ? $load->shipment . '-USDA-' . $counter
+            //                 : $load->shipment . '-' . $counter;
 
-                    Notification::make()
-                        ->success()
-                        ->title('Paleta creada correctamente')
-                        ->send();
+            //             Pallet::create([
+            //                 'counter' => (string) $counter,
+            //                 'number' => $number,
+            //                 'quantity' => 0,
+            //                 'usda' => $usda,
+            //                 'load_id' => $load->id,
+            //             ]);
 
-                    $this->redirect(
-                        LoadResource::getUrl('pallets', [
-                            'record' => $this->record,
-                        ])
-                    );
-                }),
+            //         });
+
+            //         Notification::make()
+            //             ->success()
+            //             ->title('Paleta creada correctamente')
+            //             ->send();
+
+            //         $this->redirect(
+            //             LoadResource::getUrl('pallets', [
+            //                 'record' => $this->record,
+            //             ])
+            //         );
+            //     }),
             ActionGroup::make([
                 Action::make('exportCustomerReport')
                 ->label('Informes')
@@ -116,6 +124,242 @@ class LoadPallets extends Page
         ];
     }
 
+    public function createPallet(): void
+    {
+        if ($this->getPalletizedBoxes() >= $this->getCoordinatedBoxes()) {
+            Notification::make()
+                ->warning()
+                ->title('No puedes crear otra paleta')
+                ->body('Todas las cajas coordinadas ya están paletizadas.')
+                ->send();
+
+            return;
+        }
+
+        $usda = $this->newPalletUsda;
+
+        $result = DB::transaction(function () use ($usda): array {
+
+            $load = Load::query()
+                ->lockForUpdate()
+                ->findOrFail($this->record->id);
+
+            // Generar el siguiente número correlativo.
+            $lastCounter = Pallet::query()
+                ->where('load_id', $load->id)
+                ->get()
+                ->max(fn ($pallet) => (int) $pallet->counter) ?? 0;
+
+            $counter = $lastCounter + 1;
+
+            $number = $usda
+                ? $load->shipment . '-USDA-' . $counter
+                : $load->shipment . '-' . $counter;
+
+            // Crear la paleta.
+            $pallet = Pallet::create([
+                'counter' => (string) $counter,
+                'number' => $number,
+                'quantity' => 0,
+                'usda' => $usda,
+                'load_id' => $load->id,
+            ]);
+
+            // Si es una paleta normal, solamente crearla.
+            if (! $usda) {
+                return [
+                    'created' => 0,
+                    'number' => $number,
+                ];
+            }
+
+            // Obtener todas las coordinaciones de esta carga.
+            $coordinations = LoadCoordination::query()
+                ->where('load_id', $load->id)
+                ->orderBy('farm_id')
+                ->orderBy('client_id')
+                ->orderBy('id')
+                ->get()
+                ->groupBy(fn ($coordination) =>
+                    $coordination->farm_id . '-' . $coordination->client_id
+                );
+
+            // Obtener todas las cajas que ya están embarcadas,
+            // agrupadas por finca y cliente, en todas las paletas.
+            $allocated = PalletDetail::query()
+                ->whereHas('pallet', function ($query) use ($load) {
+                    $query->where('load_id', $load->id);
+                })
+                ->selectRaw('
+                    farm_id,
+                    client_id,
+                    COALESCE(SUM(fb), 0) as fb,
+                    COALESCE(SUM(hb), 0) as hb,
+                    COALESCE(SUM(qb), 0) as qb,
+                    COALESCE(SUM(eb), 0) as eb,
+                    COALESCE(SUM(db), 0) as db
+                ')
+                ->groupBy('farm_id', 'client_id')
+                ->get()
+                ->keyBy(fn ($detail) =>
+                    $detail->farm_id . '-' . $detail->client_id
+                );
+
+            $activeBoxes = collect(['fb', 'hb', 'qb', 'eb', 'db'])
+                ->filter(fn ($box) => $load->{$box . '_status'});
+
+            $createdCount = 0;
+
+            // Revisar cada combinación de finca y cliente.
+            foreach ($coordinations as $key => $items) {
+
+                $firstCoordination = $items->first();
+
+                $alreadyAllocated = $allocated->get($key);
+
+                // Buscar el primer tipo de caja que todavía tenga pendiente.
+                $pendingBox = null;
+
+                foreach ($activeBoxes as $box) {
+
+                    $received = $items->sum(
+                        fn ($coordination) =>
+                            (int) $coordination->{$box . '_r'}
+                    );
+
+                    $shipped = (int) ($alreadyAllocated->{$box} ?? 0);
+
+                    $pending = $received - $shipped;
+
+                    if ($pending > 0) {
+                        $pendingBox = $box;
+                        break;
+                    }
+                }
+
+                // Si no tiene cajas pendientes, no agregar esta finca.
+                if (! $pendingBox) {
+                    continue;
+                }
+
+                // Crear una sola fila con una pieza del tipo pendiente.
+                PalletDetail::create([
+                    'pallet_id' => $pallet->id,
+                    'load_coordination_id' => $firstCoordination->id,
+                    'farm_id' => $firstCoordination->farm_id,
+                    'client_id' => $firstCoordination->client_id,
+
+                    'fb' => $pendingBox === 'fb' ? 1 : 0,
+                    'hb' => $pendingBox === 'hb' ? 1 : 0,
+                    'qb' => $pendingBox === 'qb' ? 1 : 0,
+                    'eb' => $pendingBox === 'eb' ? 1 : 0,
+                    'db' => $pendingBox === 'db' ? 1 : 0,
+
+                    'piso' => false,
+                ]);
+
+                $createdCount++;
+            }
+
+            // No conservar una paleta USDA vacía.
+            if ($usda && $createdCount === 0) {
+                $pallet->delete();
+            }
+
+            return [
+                'created' => $createdCount,
+                'number' => $number,
+            ];
+        });
+
+        $this->newPalletUsda = false;
+
+        if ($usda && $result['created'] === 0) {
+            Notification::make()
+                ->warning()
+                ->title('No hay fincas pendientes')
+                ->body('Todas las fincas y clientes ya tienen sus cajas completas. No se creó ninguna paleta USDA.')
+                ->persistent()
+                ->send();
+
+            $this->dispatch('$refresh');
+
+            return;
+        }
+
+        Notification::make()
+            ->success()
+            ->title('Paleta creada correctamente')
+            ->body(
+                $usda
+                    ? "Paleta {$result['number']} creada con {$result['created']} fincas."
+                    : "Paleta {$result['number']} creada."
+            )
+            ->send();
+
+        $this->redirect(
+            LoadResource::getUrl('pallets', [
+                'record' => $this->record,
+            ])
+        );
+    }
+
+
+    // public function createPallet(): void
+    // {
+    //     if ($this->getPalletizedBoxes() >= $this->getCoordinatedBoxes()) {
+    //         Notification::make()
+    //             ->warning()
+    //             ->title('No puedes crear otra paleta')
+    //             ->body('Todas las cajas coordinadas ya están paletizadas.')
+    //             ->send();
+
+    //         return;
+    //     }
+
+    //     DB::transaction(function (): void {
+
+    //         $load = Load::query()
+    //             ->lockForUpdate()
+    //             ->findOrFail($this->record->id);
+
+    //         $lastCounter = Pallet::query()
+    //             ->where('load_id', $load->id)
+    //             ->get()
+    //             ->max(fn ($pallet) => (int) $pallet->counter) ?? 0;
+
+    //         $counter = $lastCounter + 1;
+
+    //         $usda = $this->newPalletUsda;
+
+    //         $number = $usda
+    //             ? $load->shipment . '-USDA-' . $counter
+    //             : $load->shipment . '-' . $counter;
+
+    //         Pallet::create([
+    //             'counter' => (string) $counter,
+    //             'number' => $number,
+    //             'quantity' => 0,
+    //             'usda' => $usda,
+    //             'load_id' => $load->id,
+    //         ]);
+
+    //     });
+
+    //     $this->newPalletUsda = false;
+
+    //     Notification::make()
+    //         ->success()
+    //         ->title('Paleta creada correctamente')
+    //         ->send();
+
+    //     $this->redirect(
+    //         LoadResource::getUrl('pallets', [
+    //             'record' => $this->record,
+    //         ])
+    //     );
+    // }
+
     public function getPallets()
     {
         return Pallet::query()
@@ -124,7 +368,6 @@ class LoadPallets extends Page
             ->orderByDesc('id')
             ->get();
     }
-
 
     public function getCoordinationOptions(): array
     {
@@ -254,7 +497,7 @@ class LoadPallets extends Page
     {
         return (int) LoadCoordination::query()
             ->where('load_id', $this->record->id)
-            ->sum('pieces');
+            ->sum('pieces_r');
     }
 
     public function getPalletizationPercentage(): float
@@ -285,6 +528,77 @@ class LoadPallets extends Page
             ->success()
             ->title('Coordinación eliminada')
             ->send();
+    }
+
+    public function deleteSelectedPalletDetails(int $palletId): void
+    {
+        // Obtener los detalles seleccionados de esta paleta.
+        $selected = $this->selectedPalletDetails[$palletId] ?? [];
+
+        // Los checkbox ahora guardan true/false por cada ID.
+        $selectedIds = array_keys(array_filter(
+            is_array($selected) ? $selected : []
+        ));
+
+        $selectedIds = array_map('intval', $selectedIds);
+
+        if (empty($selectedIds)) {
+            Notification::make()
+                ->warning()
+                ->title('No hay fincas seleccionadas')
+                ->send();
+
+            return;
+        }
+
+        $deletedCount = 0;
+
+        DB::transaction(function () use ($palletId, $selectedIds, &$deletedCount) {
+
+            $pallet = Pallet::query()
+                ->where('load_id', $this->record->id)
+                ->lockForUpdate()
+                ->findOrFail($palletId);
+
+            $details = PalletDetail::query()
+                ->where('pallet_id', $pallet->id)
+                ->whereIn('id', $selectedIds)
+                ->get();
+
+            foreach ($details as $detail) {
+                $detail->delete();
+                $deletedCount++;
+            }
+
+            $pallet->refreshQuantity();
+        });
+
+        unset($this->selectedPalletDetails[$palletId]);
+
+        Notification::make()
+            ->success()
+            ->title('Fincas eliminadas')
+            ->body("Se eliminaron {$deletedCount} registros.")
+            ->send();
+
+        $this->dispatch('$refresh');
+    }
+
+    public function deleteSelectedPalletDetailsAction(): Action
+    {
+        return Action::make('deleteSelectedPalletDetails')
+            ->label('Eliminar finca')
+            ->color('danger')
+            ->icon('heroicon-o-trash')
+            ->requiresConfirmation()
+            ->modalHeading('Eliminar fincas de la paleta')
+            ->modalDescription('¿Estás seguro de que deseas eliminar las fincas seleccionadas? Esta acción no eliminará las coordinaciones originales.')
+            ->modalSubmitActionLabel('Sí, eliminar')
+            ->action(function (array $arguments): void {
+                $this->deleteSelectedPalletDetails(
+                    (int) $arguments['palletId']
+                );
+            });
     }
 
     public function exportLoadPlan(): \Symfony\Component\HttpFoundation\StreamedResponse

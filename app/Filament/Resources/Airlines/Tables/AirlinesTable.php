@@ -62,8 +62,11 @@ class AirlinesTable
                     ->label('Website')
                     ->toggleable(isToggledHiddenByDefault: true),
 
-                ToggleColumn::make('status')
-                    ->label('Active'),
+                // ToggleColumn::make('status')
+                //     ->label('Active'),
+                IconColumn::make('status')
+                    ->label('Estatus')
+                    ->boolean(),
 
                 TextColumn::make('creator.name')
                     ->label('Created By')

@@ -38,10 +38,7 @@ class ClientForm
                             ->label('Active')
                             ->default(true),
 
-                        Textarea::make('address')
-                            ->label('Address')
-                            ->rows(3)
-                            ->columnSpanFull(),
+                        
                     ])
                     ->columns(2),
                 Section::make('Location')
@@ -100,8 +97,12 @@ class ClientForm
                             ->searchable()
                             ->preload()
                             ->disabled(fn ($get) => blank($get('state_id'))),
+                        TextInput::make('address')
+                            ->label('Address')
+                            ->columnSpanFull(),
                     ])
                     ->columns(3),
+                    
                 Section::make('Commercializers')
                     ->schema([
                         Select::make('commercializers')

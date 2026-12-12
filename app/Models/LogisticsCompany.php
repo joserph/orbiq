@@ -18,6 +18,7 @@ class LogisticsCompany extends Model
 
     protected $fillable = [
         'name',
+        'trade_name',
         'company_type',
         'web',
         'ruc',

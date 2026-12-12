@@ -22,6 +22,7 @@ return new class extends Migration
                 ['shipment_year', 'shipment'],
                 'loads_shipment_year_number_unique'
             );
+            $table->string('internal_awb')->nullable();
 
             $table->unique('bl', 'loads_bl_unique');
             $table->string('carrier')->nullable();

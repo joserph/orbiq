@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Validation\ValidationException;
 use Nnjeim\World\Models\City;
@@ -22,6 +23,7 @@ class Load extends Model
         'shipment',
         'shipment_year',
         'bl',
+        'internal_awb',
         'carrier',
         'date',
         'arrival_date',
@@ -176,6 +178,18 @@ class Load extends Model
     public function masterInvoice(): HasOne
     {
         return $this->hasOne(MasterInvoice::class);
+    }
+
+    public function palletDetails(): HasManyThrough
+    {
+        return $this->hasManyThrough(
+            PalletDetail::class,
+            Pallet::class,
+            'load_id',
+            'pallet_id',
+            'id',
+            'id'
+        );
     }
 
 }

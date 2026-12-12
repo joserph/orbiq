@@ -34,6 +34,10 @@ class LoadForm
                             ->unique(ignoreRecord: true)
                             ->required()
                             ->maxLength(255),
+                        TextInput::make('internal_awb')
+                            ->label('Internal AWB')
+                            ->unique(ignoreRecord: true)
+                            ->maxLength(255),
 
                         TextInput::make('booking')
                             ->label('Booking')

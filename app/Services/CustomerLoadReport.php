@@ -20,7 +20,7 @@ class CustomerLoadReport
     public function download(Load $load)
     {
         $coordinated = (int) LoadCoordination::where('load_id', $load->id)
-            ->sum('pieces');
+            ->sum('pieces_r');
 
         $palletized = (int) PalletDetail::whereHas('pallet', function ($query) use ($load) {
             $query->where('load_id', $load->id);
@@ -706,7 +706,17 @@ class CustomerLoadReport
             $column = "D";
             $sum_column_r = $column;
             $sheet->mergeCells("A{$row}:C{$row}");
-            $sheet->setCellValue("A{$row}", 'PALLET #' . $detail->pallet->counter);
+            // COMPROBAMOS SI ES DE USDA LA PALETA
+            // $texto = "2-USDA-17";
+
+            if (str_contains($detail->pallet->number, "USDA")) {
+                // echo "Sí contiene USDA";
+                $sheet->setCellValue("A{$row}", 'PALLET #' . $detail->pallet->counter . '-USDA');
+            } else {
+                // echo "No contiene USDA";
+                $sheet->setCellValue("A{$row}", 'PALLET #' . $detail->pallet->counter);
+            }
+            // $sheet->setCellValue("A{$row}", 'PALLET #' . $detail->pallet->counter);
             foreach ($activeBoxes as $box) {
                 $sheet->setCellValue(
                     "{$column}{$row}",
