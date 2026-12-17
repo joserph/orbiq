@@ -550,7 +550,7 @@ class CustomerLoadReport
         foreach ($coordinations as $coordination){
             // TOTALES
             $total_fulls += $coordination->fulls_r;
-            $total_pieces += $coordination->pieces;
+            $total_pieces += $coordination->pieces_r;
 
             $varietyIds = $coordination->varieties ?? [];
 
