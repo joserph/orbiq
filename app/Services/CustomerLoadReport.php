@@ -475,6 +475,12 @@ class CustomerLoadReport
             ->applyFromArray($styleArrayBorderGrey);
 
         $sheet->mergeCells('B15:D15');
+        $sheet->getStyle('B15:D16')
+            ->getFont()->getColor()->setARGB(\PhpOffice\PhpSpreadsheet\Style\Color::COLOR_RED);
+        $sheet->getStyle('B15:D16')->getFont()->setBold(true);
+        $sheet->getStyle('H15:J16')
+            ->getFont()->getColor()->setARGB(\PhpOffice\PhpSpreadsheet\Style\Color::COLOR_RED);
+        $sheet->getStyle('H15:J16')->getFont()->setBold(true);
 
         $sheet->mergeCells('E15:G15');
         $sheet->setCellValue('E15', 'PALLETS MIXTAS *17 PCS');
