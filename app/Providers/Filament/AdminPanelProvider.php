@@ -7,7 +7,8 @@ use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Pages\Dashboard;
+use App\Filament\Pages\Dashboard;
+use App\Filament\Widgets\DashboardPeriodFilter;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -19,6 +20,12 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use App\Filament\Widgets\OverviewStats;
+use App\Filament\Widgets\ModuleShortcuts;
+use App\Filament\Widgets\OperationsChart;
+use App\Filament\Widgets\MonthlyActivityChart;
+use App\Filament\Widgets\RecentOperations;
+use App\Filament\Widgets\RecentLoads;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -41,8 +48,18 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
-                AccountWidget::class,
-                FilamentInfoWidget::class,
+                // AccountWidget::class,
+                // FilamentInfoWidget::class,
+                ModuleShortcuts::class,
+                MonthlyActivityChart::class,
+                OperationsChart::class,
+
+                // Filtro debajo de los gráficos
+                DashboardPeriodFilter::class,
+
+                OverviewStats::class,
+                RecentOperations::class,
+                RecentLoads::class,
             ])
             ->middleware([
                 EncryptCookies::class,

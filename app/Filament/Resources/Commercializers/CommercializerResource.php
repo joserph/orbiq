@@ -19,7 +19,12 @@ class CommercializerResource extends Resource
 {
     protected static ?string $model = Commercializer::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-building-storefront';
+
+    public static function getNavigationBadge(): ?string
+    {
+        return (string) static::getModel()::count();
+    }
 
     protected static ?string $recordTitleAttribute = 'name';
 

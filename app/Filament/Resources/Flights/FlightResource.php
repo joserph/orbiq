@@ -20,7 +20,12 @@ class FlightResource extends Resource
 {
     protected static ?string $model = Flight::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-paper-airplane';
+
+    public static function getNavigationBadge(): ?string
+    {
+        return (string) static::getModel()::count();
+    }
 
     protected static ?string $recordTitleAttribute = 'awb';
 
