@@ -22,6 +22,22 @@ class ClientsTable
                     ->searchable()
                     ->sortable(),
 
+                TextColumn::make('client_type')
+                    ->label('Client Type')
+                    ->badge()
+                    ->getStateUsing(fn ($record): string => $record->parent_client_id
+                        ? 'Subclient'
+                        : 'Main Client')
+                    ->color(fn ($state): string => $state === 'Subclient'
+                        ? 'warning'
+                        : 'info'),
+
+                TextColumn::make('parentClient.name')
+                    ->label('Parent Client')
+                    ->placeholder('—')
+                    ->searchable()
+                    ->sortable(),
+
                 TextColumn::make('country.name')
                     ->label('Country')
                     ->sortable()
@@ -102,6 +118,7 @@ class ClientsTable
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
+
             ->defaultSort('name', 'asc')
             ->recordAction('view')
             ->filters([

@@ -15,6 +15,8 @@ use Filament\Schemas\Schema;
 use Nnjeim\World\Models\City;
 use Nnjeim\World\Models\Country;
 use Nnjeim\World\Models\State;
+use App\Models\Client;
+use Filament\Forms\Components\Checkbox;
 
 class ClientForm
 {
@@ -28,7 +30,13 @@ class ClientForm
                             ->label('Name')
                             ->required()
                             ->maxLength(255)
-                            ->columnSpanFull(),
+                            ->columnSpanFull()
+                            ->afterStateUpdated(
+                                fn ($state, $set) => $set(
+                                    'name',
+                                    filled($state) ? mb_strtoupper($state) : null
+                                )
+                            ),
 
                         TextInput::make('zip_code')
                             ->label('ZIP Code')
@@ -39,6 +47,50 @@ class ClientForm
                             ->default(true),
 
                         
+                    ])
+                    ->columns(2),
+                Section::make('Client Hierarchy')
+                    ->schema([
+                        // Checkbox::make('is_subclient')
+                        //     ->label('Is this a subclient?')
+                        //     ->default(false)
+                        //     ->live()
+                        //     ->dehydrated(false)
+                        //     ->afterStateUpdated(function ($state, $set) {
+                        //         if (! $state) {
+                        //             $set('parent_client_id', null);
+                        //         }
+                        //     }),
+                        Toggle::make('is_subclient')
+                            ->label('Is this a subclient?')
+                            ->default(false)
+                            ->live()
+                            ->dehydrated(false)
+                            ->afterStateHydrated(function (Toggle $component, ?Client $record): void {
+                                $component->state($record?->parent_client_id !== null);
+                            })
+                            ->afterStateUpdated(function ($state, $set): void {
+                                if (! $state) {
+                                    $set('parent_client_id', null);
+                                }
+                            }),
+                        Select::make('parent_client_id')
+                            ->label('Parent Client')
+                            ->options(function ($record) {
+                                return Client::query()
+                                    ->whereNull('parent_client_id')
+                                    ->where('status', true)
+                                    ->when(
+                                        $record,
+                                        fn ($query) => $query->whereKeyNot($record->getKey())
+                                    )
+                                    ->orderBy('name')
+                                    ->pluck('name', 'id');
+                            })
+                            ->searchable()
+                            ->preload()
+                            ->required(fn ($get) => (bool) $get('is_subclient'))
+                            ->visible(fn ($get) => (bool) $get('is_subclient')),
                     ])
                     ->columns(2),
                 Section::make('Location')
