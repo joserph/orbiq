@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Loads\Schemas;
 
+use App\Models\Client;
 use App\Models\LogisticsCompany;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
@@ -252,6 +253,47 @@ class LoadForm
                             ->label('DB')
                             ->default(false),
                     ]),
+                
+                Section::make('Reservas de clientes')
+                    ->description('Registra las piezas que cada cliente reserva para este contenedor.')
+                    ->schema([
+                        Repeater::make('reservations')
+                            ->relationship()
+                            ->label('Clientes reservados')
+                            ->schema([
+                                Select::make('client_id')
+                                    ->label('Cliente / Subcliente')
+                                    ->options(function (): array {
+                                        return Client::query()
+                                            ->where('status', true)
+                                            ->orderBy('name')
+                                            ->pluck('name', 'id')
+                                            ->all();
+                                    })
+                                    ->searchable()
+                                    ->preload()
+                                    ->required()
+                                    ->native(false),
+
+                                TextInput::make('reserved_pieces')
+                                    ->label('Piezas reservadas')
+                                    ->numeric()
+                                    ->integer()
+                                    ->minValue(0)
+                                    ->default(0)
+                                    ->required(),
+                            ])
+                            ->columns(2)
+                            ->defaultItems(0)
+                            ->addActionLabel('Agregar cliente')
+                            ->reorderable(false)
+                            ->collapsible()
+                            ->itemLabel(fn (array $state): ?string =>
+                                Client::find($state['client_id'] ?? null)?->name
+                            ),
+                    ])
+                    ->columnSpanFull(),
+
             ]);
     }
 }

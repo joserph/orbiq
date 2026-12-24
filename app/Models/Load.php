@@ -192,4 +192,9 @@ class Load extends Model
         );
     }
 
+    public function reservations(): HasMany
+    {
+        return $this->hasMany(LoadReservation::class);
+    }
+
 }

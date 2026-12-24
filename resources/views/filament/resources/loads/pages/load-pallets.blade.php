@@ -399,7 +399,7 @@
                                             <tbody class="lp-style-20">
                                                 @foreach ($clientSummary['farms'] as $farmSummary)
                                                     <tr>
-                                                        <td class="px-2 py-2">{{ $farmSummary['name'] }}</td>
+                                                        <td class="px-2 py-2 ellipses">{{ $farmSummary['name'] }}</td>
                                                         @if ($this->record->fb_status) <td class="lp-style-39">{{ $farmSummary['fb'] }}</td> @endif
                                                         @if ($this->record->hb_status) <td class="lp-style-39">{{ $farmSummary['hb'] }}</td> @endif
                                                         @if ($this->record->qb_status) <td class="lp-style-39">{{ $farmSummary['qb'] }}</td> @endif

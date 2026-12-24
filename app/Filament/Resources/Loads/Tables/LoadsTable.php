@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Loads\Tables;
 
 use App\Filament\Resources\Loads\LoadResource;
 use App\Filament\Resources\Loads\Pages\MasterInvoice;
+use App\Filament\Resources\Loads\Pages\ReservationProjection;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -193,7 +194,13 @@ class LoadsTable
                     ->url(fn ($record) => MasterInvoice::getUrl([
                         'record' => $record,
                     ])),
-                    
+                Action::make('reservationProjection')
+                    ->label('Proyección')
+                    ->icon('heroicon-o-chart-bar')
+                    ->color('warning')
+                    ->url(fn ($record): string => ReservationProjection::getUrl([
+                        'record' => $record,
+                    ])),
                 DeleteAction::make(),
             ])
             ->toolbarActions([

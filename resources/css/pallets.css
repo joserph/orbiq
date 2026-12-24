@@ -238,3 +238,9 @@
 .lp-total-boxes-excess .lp-progress-bar {
     background: #dc2626;
 }
+.ellipses {
+    max-width: 200px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

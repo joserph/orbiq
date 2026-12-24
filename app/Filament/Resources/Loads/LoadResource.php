@@ -53,6 +53,7 @@ class LoadResource extends Resource
             'coordinations' => Pages\LoadCoordinations::route('/{record}/coordinations'),
             'pallets' => Pages\LoadPallets::route('/{record}/pallets'),
             'master-invoice' => Pages\MasterInvoice::route('/{record}/master-invoice'),
+            'reservation-projection' => Pages\ReservationProjection::route('/{record}/reservation-projection'),
         ];
     }
 }

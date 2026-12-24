@@ -81,4 +81,14 @@ class Client extends Model
     {
         return $this->hasMany(Client::class, 'parent_client_id');
     }
+
+    public function loadReservations(): HasMany
+    {
+        return $this->hasMany(LoadReservation::class);
+    }
+
+    public function loadCoordinations(): HasMany
+    {
+        return $this->hasMany(LoadCoordination::class);
+    }
 }
